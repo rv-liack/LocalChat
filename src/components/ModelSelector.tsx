@@ -1,4 +1,4 @@
-import { useOllamaContext } from "../context/OllamaContext";
+import { useOllamaContext } from "../context/useOllamaContext";
 
 export function ModelSelector() {
   const { availableModels, lastModel, setLastModel, createSession } = useOllamaContext();

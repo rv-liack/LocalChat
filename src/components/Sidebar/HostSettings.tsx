@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useOllamaContext } from "../../context/OllamaContext";
+import { useOllamaContext } from "../../context/useOllamaContext";
 
 export function HostSettings() {
   const { hostConfig, setHostConfig, checkConnectionStatus, connectionOk, refreshModels } =

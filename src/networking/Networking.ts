@@ -1,6 +1,11 @@
-﻿import type { OllamaTagResponse, OllamaChatResponse } from "../types/ollama";
+﻿import type {
+  OllamaChatResponse,
+  OllamaShowResponse,
+  OllamaTagResponse,
+} from "../types/ollama";
 import { ConnectionError, TimeoutError } from "../types/ollama";
 import { Model } from "../models/Model";
+import { normalizeUrl } from "../audit/settings";
 
 export interface OllamaHostConfig {
   host: string;
@@ -11,6 +16,15 @@ export interface OllamaHostConfig {
 export function buildBaseUrl(config: OllamaHostConfig): string {
   const proto = config.protocol || "http";
   return `${proto}://${config.host}:${config.port}`;
+}
+
+/** Convierte la URL base configurable en la configuración de host usada por el resto de la app. */
+export function parseOllamaUrl(raw: string): OllamaHostConfig {
+  const normalized = normalizeUrl(raw) ?? "http://localhost:11434";
+  const url = new URL(normalized);
+  const protocol: "http" | "https" = url.protocol === "https:" ? "https" : "http";
+  const port = url.port ? Number(url.port) : protocol === "https" ? 443 : 80;
+  return { host: url.hostname, port, protocol };
 }
 
 async function fetchWithTimeout(
@@ -28,16 +42,16 @@ async function fetchWithTimeout(
     : controller.signal;
 
   try {
-    const response = await fetch(input, { ...rest, signal });
-    return response;
+    return await fetch(input, { ...rest, signal });
   } catch (err: unknown) {
+    if (rest.signal?.aborted) throw err;
     if (err instanceof DOMException && err.name === "AbortError") {
       throw new TimeoutError(
-        `La solicitud tardÃ³ mÃ¡s de ${timeout / 1000}s y fue cancelada. Verifica que el servidor Ollama estÃ© accesible en ${input}`
+        `La solicitud tardó más de ${timeout / 1000}s y fue cancelada. Verifica que el servidor Ollama esté accesible en ${input}`
       );
     }
     throw new ConnectionError(
-      `No se pudo conectar con el servidor Ollama en ${input}. Verifica que el servidor estÃ© corriendo y que CORS estÃ© configurado (OLLAMA_ORIGINS=*)`,
+      `No se pudo conectar con el servidor Ollama en ${input}. Verifica que esté corriendo y que CORS esté configurado (OLLAMA_ORIGINS=*)`,
       err
     );
   } finally {
@@ -74,12 +88,115 @@ export async function fetchAvailableModels(config: OllamaHostConfig): Promise<Mo
 }
 
 export async function checkConnection(config: OllamaHostConfig): Promise<boolean> {
+  const result = await testOllamaConnection(config);
+  return result.ok;
+}
+
+export interface ConnectionTestResult {
+  ok: boolean;
+  message: string;
+  models?: Model[];
+}
+
+/** Prueba explícita desde el panel de conexiones, con mensajes útiles para el usuario. */
+export async function testOllamaConnection(config: OllamaHostConfig): Promise<ConnectionTestResult> {
   try {
     const models = await fetchAvailableModels(config);
-    return Array.isArray(models);
-  } catch {
-    return false;
+    return {
+      ok: true,
+      message: `Conectado · ${models.length} ${models.length === 1 ? "modelo disponible" : "modelos disponibles"}`,
+      models,
+    };
+  } catch (error: unknown) {
+    const detail = error instanceof Error ? error.message : String(error);
+    return {
+      ok: false,
+      message: `No se pudo conectar con Ollama en ${buildBaseUrl(config)}. ${detail} Si es un error de CORS, arranca Ollama con OLLAMA_ORIGINS=* (o el origen de esta página).`,
+    };
   }
+}
+
+export interface ModelMetadata {
+  digest: string;
+  family: string;
+  parameter_size: string;
+  quantization: string;
+  ollama_version: string;
+  capabilities: string[];
+  thinkSupport: "supported" | "unsupported" | "unknown";
+}
+
+const metadataCache = new Map<string, Promise<ModelMetadata>>();
+
+async function loadModelMetadata(
+  config: OllamaHostConfig,
+  modelName: string,
+  known?: Model
+): Promise<ModelMetadata> {
+  const baseUrl = buildBaseUrl(config);
+  let show: OllamaShowResponse | null = null;
+  let ollamaVersion = "";
+
+  try {
+    const response = await fetchWithTimeout(`${baseUrl}/api/show`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: modelName }),
+      timeout: 5000,
+    });
+    if (response.ok) show = (await response.json()) as OllamaShowResponse;
+  } catch {
+    // Sin capacidades: se marca como desconocido, nunca se inventa soporte.
+  }
+
+  try {
+    const response = await fetchWithTimeout(`${baseUrl}/api/version`, { timeout: 5000 });
+    if (response.ok) {
+      const data = (await response.json()) as { version?: string };
+      ollamaVersion = typeof data.version === "string" ? data.version : "";
+    }
+  } catch {
+    // La versión es opcional en el registro.
+  }
+
+  const capabilities = Array.isArray(show?.capabilities)
+    ? show.capabilities.filter((c): c is string => typeof c === "string")
+    : [];
+  const thinkSupport: ModelMetadata["thinkSupport"] =
+    capabilities.length === 0
+      ? "unknown"
+      : capabilities.some((c) => c === "think" || c === "thinking")
+        ? "supported"
+        : "unsupported";
+
+  return {
+    digest: known?.digest ?? "",
+    family: show?.details?.family ?? known?.family ?? "",
+    parameter_size: show?.details?.parameter_size ?? known?.parameterSize ?? "",
+    quantization: show?.details?.quantization_level ?? known?.quantization ?? "",
+    ollama_version: ollamaVersion,
+    capabilities,
+    thinkSupport,
+  };
+}
+
+/** Cachea por (servidor, modelo) para no repetir /api/show en cada petición. */
+export function fetchModelMetadata(
+  config: OllamaHostConfig,
+  modelName: string,
+  known?: Model
+): Promise<ModelMetadata> {
+  const key = `${buildBaseUrl(config)}|${modelName}`;
+  let pending = metadataCache.get(key);
+  if (!pending) {
+    pending = loadModelMetadata(config, modelName, known);
+    metadataCache.set(key, pending);
+    void pending.then(
+      () => {},
+      () => metadataCache.delete(key)
+    );
+  }
+  return pending;
 }
 
 export async function sendChatMessage(
@@ -135,7 +252,7 @@ export async function sendChatMessage(
           onToken(chunk.message.content);
         }
       } catch {
-        // skip malformed lines
+        // Se omiten líneas mal formadas sin interrumpir el streaming.
       }
     }
   }

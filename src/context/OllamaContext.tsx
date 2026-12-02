@@ -1,19 +1,26 @@
-import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from "react";
+import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { OllamaHostConfig } from "../networking/Networking";
+import { buildBaseUrl, parseOllamaUrl } from "../networking/Networking";
+import type { ConnectionTestResult } from "../networking/Networking";
+import { fetchAvailableModels, checkConnection, testOllamaConnection } from "../networking/Networking";
 import { Model } from "../models/Model";
 import { ChatSession } from "../models/ChatSession";
 import type { ChatMessage } from "../models/ChatSession";
-import { fetchAvailableModels, checkConnection } from "../networking/Networking";
 
+const URL_STORAGE_KEY = "ollamachat_ollama_url";
 const HOST_STORAGE_KEY = "ollamachat_host";
 const SESSIONS_STORAGE_KEY = "ollamachat_sessions";
 const LAST_MODEL_KEY = "ollamachat_last_model";
+const DEFAULT_URL = "http://localhost:11434";
 
-interface OllamaContextValue {
+export interface OllamaContextValue {
+  ollamaUrl: string;
+  setOllamaUrl: (url: string) => void;
   hostConfig: OllamaHostConfig;
   setHostConfig: (config: OllamaHostConfig) => void;
   connectionOk: boolean | null;
   checkConnectionStatus: () => Promise<void>;
+  testConnection: () => Promise<ConnectionTestResult>;
   availableModels: Model[];
   refreshModels: () => Promise<void>;
   sessions: ChatSession[];
@@ -29,14 +36,19 @@ interface OllamaContextValue {
   getActiveSession: () => ChatSession | undefined;
 }
 
-const defaultHost: OllamaHostConfig = { host: "127.0.0.1", port: 11434 };
-
-function loadHost(): OllamaHostConfig {
+function loadUrl(): string {
   try {
-    const raw = localStorage.getItem(HOST_STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as OllamaHostConfig;
-  } catch { /* ignore */ }
-  return defaultHost;
+    const raw = localStorage.getItem(URL_STORAGE_KEY);
+    if (raw) return raw;
+    const legacy = localStorage.getItem(HOST_STORAGE_KEY);
+    if (legacy) {
+      const config = JSON.parse(legacy) as OllamaHostConfig;
+      if (config.host) return buildBaseUrl(config);
+    }
+  } catch {
+    // Configuración corrupta: se usa el valor por defecto.
+  }
+  return DEFAULT_URL;
 }
 
 function loadSessions(): ChatSession[] {
@@ -61,7 +73,9 @@ function loadSessions(): ChatSession[] {
         }
       );
     }
-  } catch { /* ignore */ }
+  } catch {
+    // Se descartan las sesiones ilegibles.
+  }
   return [];
 }
 
@@ -74,9 +88,11 @@ function loadLastModel(): string {
 }
 
 const OllamaContext = createContext<OllamaContextValue | null>(null);
+export { OllamaContext };
 
 export function OllamaProvider({ children }: { children: ReactNode }) {
-  const [hostConfig, setHostConfigState] = useState<OllamaHostConfig>(loadHost);
+  const [ollamaUrl, setOllamaUrlState] = useState<string>(loadUrl);
+  const hostConfig = useMemo(() => parseOllamaUrl(ollamaUrl), [ollamaUrl]);
   const [connectionOk, setConnectionOk] = useState<boolean | null>(null);
   const [availableModels, setAvailableModels] = useState<Model[]>([]);
   const [sessions, setSessions] = useState<ChatSession[]>(loadSessions);
@@ -84,8 +100,8 @@ export function OllamaProvider({ children }: { children: ReactNode }) {
   const [lastModel, setLastModelState] = useState<string>(loadLastModel);
 
   useEffect(() => {
-    localStorage.setItem(HOST_STORAGE_KEY, JSON.stringify(hostConfig));
-  }, [hostConfig]);
+    localStorage.setItem(URL_STORAGE_KEY, ollamaUrl);
+  }, [ollamaUrl]);
 
   useEffect(() => {
     localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(sessions));
@@ -95,16 +111,22 @@ export function OllamaProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(LAST_MODEL_KEY, lastModel);
   }, [lastModel]);
 
-  const setHostConfig = useCallback((config: OllamaHostConfig) => {
-    setHostConfigState(config);
+  const setOllamaUrl = useCallback((url: string) => {
+    setOllamaUrlState(url);
     setConnectionOk(null);
     setAvailableModels([]);
   }, []);
 
+  const setHostConfig = useCallback(
+    (config: OllamaHostConfig) => setOllamaUrl(buildBaseUrl(config)),
+    [setOllamaUrl]
+  );
+
   const checkConnectionStatus = useCallback(async () => {
-    const ok = await checkConnection(hostConfig);
-    setConnectionOk(ok);
+    setConnectionOk(await checkConnection(hostConfig));
   }, [hostConfig]);
+
+  const testConnection = useCallback(() => testOllamaConnection(hostConfig), [hostConfig]);
 
   const refreshModels = useCallback(async () => {
     const models = await fetchAvailableModels(hostConfig);
@@ -112,12 +134,15 @@ export function OllamaProvider({ children }: { children: ReactNode }) {
     setConnectionOk(true);
   }, [hostConfig]);
 
-  const createSession = useCallback((modelName: string): ChatSession => {
-    const session = new ChatSession(modelName, hostConfig);
-    setSessions((prev) => [session, ...prev]);
-    setActiveSessionId(session.id);
-    return session;
-  }, [hostConfig]);
+  const createSession = useCallback(
+    (modelName: string): ChatSession => {
+      const session = new ChatSession(modelName, hostConfig);
+      setSessions((prev) => [session, ...prev]);
+      setActiveSessionId(session.id);
+      return session;
+    },
+    [hostConfig]
+  );
 
   const deleteSession = useCallback((id: string) => {
     setSessions((prev) => prev.filter((s) => s.id !== id));
@@ -130,8 +155,7 @@ export function OllamaProvider({ children }: { children: ReactNode }) {
         if (s.id !== sessionId) return s;
         const newTitle =
           s.title === "Nueva conversación" && message.role === "user"
-            ? message.content.slice(0, 50) +
-              (message.content.length > 50 ? "…" : "")
+            ? message.content.slice(0, 50) + (message.content.length > 50 ? "…" : "")
             : s.title;
         const newSession = new ChatSession(s.modelName, s.host, newTitle);
         newSession.id = s.id;
@@ -178,39 +202,56 @@ export function OllamaProvider({ children }: { children: ReactNode }) {
     setLastModelState(model);
   }, []);
 
-  const getActiveSession = useCallback((): ChatSession | undefined => {
-    return sessions.find((s) => s.id === activeSessionId);
-  }, [sessions, activeSessionId]);
-
-  return (
-    <OllamaContext.Provider
-      value={{
-        hostConfig,
-        setHostConfig,
-        connectionOk,
-        checkConnectionStatus,
-        availableModels,
-        refreshModels,
-        sessions,
-        activeSessionId,
-        setActiveSessionId,
-        createSession,
-        deleteSession,
-        addMessageToSession,
-        updateMessageInSession,
-        updateSessionTitle,
-        lastModel,
-        setLastModel,
-        getActiveSession,
-      }}
-    >
-      {children}
-    </OllamaContext.Provider>
+  const getActiveSession = useCallback(
+    (): ChatSession | undefined => sessions.find((s) => s.id === activeSessionId),
+    [sessions, activeSessionId]
   );
-}
 
-export function useOllamaContext(): OllamaContextValue {
-  const ctx = useContext(OllamaContext);
-  if (!ctx) throw new Error("useOllamaContext must be used within OllamaProvider");
-  return ctx;
+  const value = useMemo(
+    () => ({
+      ollamaUrl,
+      setOllamaUrl,
+      hostConfig,
+      setHostConfig,
+      connectionOk,
+      checkConnectionStatus,
+      testConnection,
+      availableModels,
+      refreshModels,
+      sessions,
+      activeSessionId,
+      setActiveSessionId,
+      createSession,
+      deleteSession,
+      addMessageToSession,
+      updateMessageInSession,
+      updateSessionTitle,
+      lastModel,
+      setLastModel,
+      getActiveSession,
+    }),
+    [
+      ollamaUrl,
+      setOllamaUrl,
+      hostConfig,
+      setHostConfig,
+      connectionOk,
+      checkConnectionStatus,
+      testConnection,
+      availableModels,
+      refreshModels,
+      sessions,
+      activeSessionId,
+      createSession,
+      deleteSession,
+      addMessageToSession,
+      updateMessageInSession,
+      updateSessionTitle,
+      lastModel,
+      setLastModel,
+      getActiveSession,
+    ]
+  );
+
+  return <OllamaContext.Provider value={value}>{children}</OllamaContext.Provider>;
 }

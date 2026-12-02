@@ -1,5 +1,5 @@
 ﻿import { useState, useRef, useCallback } from "react";
-import { useOllamaContext } from "../context/OllamaContext";
+import { useOllamaContext } from "../context/useOllamaContext";
 import { sendChatMessage } from "../networking/Networking";
 import type { ChatMessage } from "../models/ChatSession";
 import { ConnectionError, TimeoutError } from "../types/ollama";

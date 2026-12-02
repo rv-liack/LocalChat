@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useOllamaContext } from "../../context/OllamaContext";
+import { useOllamaContext } from "../../context/useOllamaContext";
 
 export function SessionList() {
   const { sessions, activeSessionId, setActiveSessionId, createSession, deleteSession, availableModels, lastModel } =

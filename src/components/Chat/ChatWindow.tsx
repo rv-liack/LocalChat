@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useOllamaContext } from "../../context/OllamaContext";
+import { useOllamaContext } from "../../context/useOllamaContext";
 import { useOllamaChat } from "../../hooks/useOllamaChat";
 import { MessageBubble } from "./MessageBubble";
 import { ChatInput } from "./ChatInput";
