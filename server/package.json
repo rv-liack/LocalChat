@@ -1,0 +1,29 @@
+{
+  "name": "localchat-collector",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Servidor colector local de interacciones de LocalChat",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server/src/index.js",
+    "test": "vitest run",
+    "lint": "oxlint --config ../.oxlintrc.json src test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@fastify/cors": "^10.0.0",
+    "fastify": "^5.0.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.2",
+    "oxlint": "^1.71.0",
+    "tsx": "^4.20.0",
+    "typescript": "~6.0.2",
+    "vitest": "^4.0.0"
+  }
+}
