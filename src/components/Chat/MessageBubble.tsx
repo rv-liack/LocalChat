@@ -1,4 +1,5 @@
 import type { ChatMessage } from "../../models/ChatSession";
+import { FeedbackForm } from "../FeedbackForm";
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -42,6 +43,7 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
             </button>
           )}
           {message.error && <span style={{ fontSize: "11px", color: "#e74c3c" }}>{message.error}</span>}
+          <FeedbackForm interactionId={interactionId} />
         </div>
       )}
     </div>
