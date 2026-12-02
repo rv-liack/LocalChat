@@ -1,4 +1,4 @@
-import type { OllamaTagResponseItem } from "../types/ollama.d";
+import type { OllamaTagResponseItem } from "../types/ollama";
 
 export class Model {
   public name: string;

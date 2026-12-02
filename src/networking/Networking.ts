@@ -1,5 +1,5 @@
-import type { OllamaTagResponse, OllamaChatResponse } from "../types/ollama.d";
-import { ConnectionError, TimeoutError } from "../types/ollama.d";
+﻿import type { OllamaTagResponse, OllamaChatResponse } from "../types/ollama";
+import { ConnectionError, TimeoutError } from "../types/ollama";
 import { Model } from "../models/Model";
 
 export interface OllamaHostConfig {
@@ -33,11 +33,11 @@ async function fetchWithTimeout(
   } catch (err: unknown) {
     if (err instanceof DOMException && err.name === "AbortError") {
       throw new TimeoutError(
-        `La solicitud tardó más de ${timeout / 1000}s y fue cancelada. Verifica que el servidor Ollama esté accesible en ${input}`
+        `La solicitud tardÃ³ mÃ¡s de ${timeout / 1000}s y fue cancelada. Verifica que el servidor Ollama estÃ© accesible en ${input}`
       );
     }
     throw new ConnectionError(
-      `No se pudo conectar con el servidor Ollama en ${input}. Verifica que el servidor esté corriendo y que CORS esté configurado (OLLAMA_ORIGINS=*)`,
+      `No se pudo conectar con el servidor Ollama en ${input}. Verifica que el servidor estÃ© corriendo y que CORS estÃ© configurado (OLLAMA_ORIGINS=*)`,
       err
     );
   } finally {

@@ -1,0 +1,10 @@
+{
+  "outcome": "satisfactory",
+  "rating": 5,
+  "reasons": [],
+  "would_use_as_is": "with_changes",
+  "corrected_response": "La temperatura ajusta la aleatoriedad: valores altos favorecen respuestas más variadas y valores bajos, más deterministas.",
+  "task_category": "qa",
+  "comment": "Respuesta correcta pero demasiado breve.",
+  "submitted_at": "2026-01-15T10:32:00.000Z"
+}

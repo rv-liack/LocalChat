@@ -20,6 +20,9 @@ export interface OllamaChatRequest {
   model: string;
   messages: { role: string; content: string }[];
   stream: boolean;
+  think?: boolean | "low" | "medium" | "high";
+  keep_alive?: string | number;
+  options?: Record<string, unknown>;
 }
 
 export interface OllamaChatResponse {
@@ -28,8 +31,10 @@ export interface OllamaChatResponse {
   message: {
     role: string;
     content: string;
+    thinking?: string | null;
   };
   done: boolean;
+  done_reason?: string | null;
   total_duration?: number;
   load_duration?: number;
   prompt_eval_count?: number;
@@ -38,16 +43,27 @@ export interface OllamaChatResponse {
   eval_duration?: number;
 }
 
+export interface OllamaShowResponse {
+  details?: {
+    family?: string;
+    families?: string[];
+    parameter_size?: string;
+    quantization_level?: string;
+  };
+  capabilities?: string[];
+  modelfile?: string;
+}
+
 export class ConnectionError extends Error {
-  constructor(message: string, public cause?: unknown) {
-    super(message);
-    this.name = "ConnectionError";
+  readonly name = "ConnectionError";
+  constructor(message: string, cause?: unknown) {
+    super(message, { cause });
   }
 }
 
 export class TimeoutError extends Error {
+  readonly name = "TimeoutError";
   constructor(message: string) {
     super(message);
-    this.name = "TimeoutError";
   }
 }

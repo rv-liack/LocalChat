@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "interaction_id": "11111111-1111-4111-8111-111111111111",
+  "session_id": "22222222-2222-4222-8222-222222222222",
+  "conversation_id": "33333333-3333-4333-8333-333333333333",
+  "turn_index": 0,
+  "parent_interaction_id": null,
+  "created_at": "2026-01-15T10:30:00.000Z",
+  "tab_origin": "lab",
+  "model": {
+    "name": "qwen3:8b",
+    "digest": "d7c0a1e2f3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e",
+    "family": "qwen3",
+    "parameter_size": "8.2B",
+    "quantization": "Q4_K_M",
+    "ollama_version": "0.12.0",
+    "capabilities": ["completion", "chat", "think"]
+  },
+  "hardware_notes": "CPU Ryzen 7 5700U, 16 GB RAM, sin GPU",
+  "request": {
+    "system_prompt": "Responde siempre en español.",
+    "messages_sent": [
+      { "role": "system", "content": "Responde siempre en español." },
+      { "role": "user", "content": "Explica qué es la temperatura de un modelo." }
+    ],
+    "user_prompt": "Explica qué es la temperatura de un modelo.",
+    "think": "medium",
+    "keep_alive": "10m",
+    "options": {
+      "num_ctx": 4096,
+      "temperature": 0.7,
+      "top_p": 0.9,
+      "top_k": 40,
+      "min_p": 0.05,
+      "repeat_penalty": 1.1,
+      "seed": 42,
+      "num_predict": 512,
+      "stop": ["FIN"]
+    }
+  },
+  "response": {
+    "content": "La temperatura controla la aleatoriedad de la salida.",
+    "thinking": "El usuario pregunta por un concepto básico; responderé de forma breve.",
+    "done_reason": "stop",
+    "error": null
+  },
+  "metrics": {
+    "total_duration_ms": 3120.5,
+    "load_duration_ms": 210.25,
+    "prompt_eval_count": 28,
+    "prompt_eval_duration_ms": 140.5,
+    "prompt_tokens_per_s": 199.29,
+    "eval_count": 15,
+    "eval_duration_ms": 890.75,
+    "tokens_per_s": 16.84,
+    "ttft_ms": 350,
+    "wall_clock_ms": 3120,
+    "chunks": 12,
+    "prompt_chars": 48,
+    "response_chars": 54,
+    "thinking_chars": 78,
+    "thinking_ms": 280,
+    "thinking_tokens_estimated": 30
+  },
+  "feedback": null
+}

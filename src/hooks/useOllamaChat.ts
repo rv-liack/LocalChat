@@ -1,8 +1,8 @@
-import { useState, useRef, useCallback } from "react";
+﻿import { useState, useRef, useCallback } from "react";
 import { useOllamaContext } from "../context/OllamaContext";
 import { sendChatMessage } from "../networking/Networking";
 import type { ChatMessage } from "../models/ChatSession";
-import { ConnectionError, TimeoutError } from "../types/ollama.d";
+import { ConnectionError, TimeoutError } from "../types/ollama";
 
 export function useOllamaChat() {
   const {
@@ -72,7 +72,7 @@ export function useOllamaChat() {
         );
       } catch (err: unknown) {
         if (err instanceof DOMException && err.name === "AbortError") {
-          setError("Generación cancelada");
+          setError("GeneraciÃ³n cancelada");
           return;
         }
         if (err instanceof ConnectionError || err instanceof TimeoutError) {
