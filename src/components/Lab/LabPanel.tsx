@@ -1,5 +1,7 @@
 import { ConnectionsPanel } from "./ConnectionsPanel";
 import { ParametersPanel } from "./ParametersPanel";
+import { LabChat } from "./LabChat";
+import { LiveMetricsPanel } from "./LiveMetricsPanel";
 
 export function LabPanel() {
   return (
@@ -12,6 +14,8 @@ export function LabPanel() {
       </div>
       <ConnectionsPanel />
       <ParametersPanel />
+      <LabChat />
+      <LiveMetricsPanel />
     </div>
   );
 }

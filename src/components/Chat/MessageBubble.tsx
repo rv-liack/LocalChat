@@ -2,10 +2,12 @@ import type { ChatMessage } from "../../models/ChatSession";
 
 interface MessageBubbleProps {
   message: ChatMessage;
+  onRegenerate?: (interactionId: string) => void;
 }
 
-export function MessageBubble({ message }: MessageBubbleProps) {
+export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
   const isUser = message.role === "user";
+  const interactionId = message.interactionId;
 
   return (
     <div style={{
@@ -29,6 +31,19 @@ export function MessageBubble({ message }: MessageBubbleProps) {
         </div>
         {message.content}
       </div>
+      {!isUser && interactionId && (
+        <div style={{ marginLeft: "10px", display: "flex", flexDirection: "column", gap: "4px" }}>
+          {onRegenerate && (
+            <button
+              onClick={() => onRegenerate(interactionId)}
+              style={{ background: "none", border: "none", color: "#7aa6d0", cursor: "pointer", fontSize: "11px", padding: 0 }}
+            >
+              Regenerar con estos parámetros
+            </button>
+          )}
+          {message.error && <span style={{ fontSize: "11px", color: "#e74c3c" }}>{message.error}</span>}
+        </div>
+      )}
     </div>
   );
 }

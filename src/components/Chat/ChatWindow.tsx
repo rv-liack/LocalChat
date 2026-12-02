@@ -6,7 +6,7 @@ import { ChatInput } from "./ChatInput";
 
 export function ChatWindow() {
   const { getActiveSession, availableModels, createSession, lastModel } = useOllamaContext();
-  const { sendMessage, cancelGeneration, isGenerating, error, clearError } = useOllamaChat();
+  const { sendMessage, regenerate, cancelGeneration, isGenerating, error, clearError } = useOllamaChat({ tabOrigin: "chat" });
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const session = getActiveSession();
@@ -53,7 +53,7 @@ export function ChatWindow() {
       flex: 1,
       display: "flex",
       flexDirection: "column",
-      height: "100vh",
+      height: "100%",
       background: "#1a1a1a",
     }}>
       <div style={{
@@ -81,7 +81,7 @@ export function ChatWindow() {
           </div>
         )}
         {session.messages.map((msg, i) => (
-          <MessageBubble key={i} message={msg} />
+          <MessageBubble key={i} message={msg} onRegenerate={regenerate} />
         ))}
         {isGenerating && (
           <div style={{

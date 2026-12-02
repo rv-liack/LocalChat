@@ -4,6 +4,9 @@ export interface ChatMessage {
   role: "user" | "assistant" | "system";
   content: string;
   timestamp: number;
+  /** Enlace con la interacción auditada, para poder valorarla bajo la respuesta. */
+  interactionId?: string;
+  error?: string | null;
 }
 
 export class ChatSession {

@@ -18,6 +18,8 @@ export interface AuditContextValue {
   setNotice: (notice: string | null) => void;
   testCollector: () => Promise<ConnectionTest>;
   retryPending: () => Promise<void>;
+  enqueueInteraction: (interaction: Interaction) => void;
+  enqueueFeedback: (interactionId: string, feedback: Feedback) => void;
   localInteractions: Interaction[];
   addLocalInteraction: (interaction: Interaction) => void;
   updateLocalFeedback: (id: string, feedback: Feedback) => void;

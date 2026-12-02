@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { InteractionSchema, type Feedback, type Interaction } from "@contract/schema";
 import { testCollectorConnection, type ConnectionTest } from "./collector";
 import { AuditContext, type CollectorStatus } from "./context";
-import { DEFAULT_PARAMS, loadSettings, saveSettings } from "./settings";
+import { getInteractionQueue } from "./queue";
+import { DEFAULT_PARAMS, loadSettings, normalizeUrl, saveSettings } from "./settings";
 import type { LabSettings, ModelParams } from "./settings";
 
 const INTERACTIONS_KEY = "ollamachat_audit_interactions";
@@ -67,9 +68,53 @@ export function AuditProvider({ children }: { children: ReactNode }) {
     return result;
   }, [settings.collectorUrl, settings.collectorToken]);
 
-  const retryPending = useCallback(async () => {
-    setNotice("No hay elementos pendientes de envío.");
+  useEffect(() => {
+    const queue = getInteractionQueue();
+    queue.setCallbacks({
+      onChange: setPendingCount,
+      onNotice: setNotice,
+      onSuccess: () => setCollectorStatusState("connected"),
+      onFailure: () => setCollectorStatusState("offline"),
+    });
+    queue.start();
+    return () => queue.stop();
   }, []);
+
+  const retryPending = useCallback(async () => {
+    const queue = getInteractionQueue();
+    if (queue.pending === 0) {
+      setNotice("No hay elementos pendientes de envío.");
+      return;
+    }
+    setNotice("Reintentando envío…");
+    await queue.retryNow();
+  }, []);
+
+  const sendToCollector = useCallback(
+    (send: (url: string, token: string) => void) => {
+      const normalized = normalizeUrl(settings.collectorUrl);
+      if (!settings.loggingEnabled || !normalized) return;
+      send(normalized, settings.collectorToken);
+      setCollectorStatusState("pending");
+    },
+    [settings.collectorUrl, settings.collectorToken, settings.loggingEnabled]
+  );
+
+  const enqueueInteraction = useCallback(
+    (interaction: Interaction) => {
+      sendToCollector((url, token) => getInteractionQueue().enqueuePost(interaction, url, token));
+    },
+    [sendToCollector]
+  );
+
+  const enqueueFeedback = useCallback(
+    (interactionId: string, feedback: Feedback) => {
+      sendToCollector((url, token) =>
+        getInteractionQueue().enqueueFeedback(interactionId, feedback, url, token)
+      );
+    },
+    [sendToCollector]
+  );
 
   const addLocalInteraction = useCallback((interaction: Interaction) => {
     setLocalInteractions((prev) =>
@@ -102,6 +147,8 @@ export function AuditProvider({ children }: { children: ReactNode }) {
       setNotice,
       testCollector,
       retryPending,
+      enqueueInteraction,
+      enqueueFeedback,
       localInteractions,
       addLocalInteraction,
       updateLocalFeedback,
@@ -119,6 +166,8 @@ export function AuditProvider({ children }: { children: ReactNode }) {
       notice,
       testCollector,
       retryPending,
+      enqueueInteraction,
+      enqueueFeedback,
       localInteractions,
       addLocalInteraction,
       updateLocalFeedback,
