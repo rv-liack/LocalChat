@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Datos generados por el colector local (no versionar interacciones reales)
+server/data/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
