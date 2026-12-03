@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "interaction_id": "e4b61cd9-6545-4b1d-8890-3db6d0f17553",
+  "session_id": "0b2c9f72-12cd-4843-808d-8b7553de8663",
+  "conversation_id": "22e9950f-b57d-4bc2-996c-ff6fcd36d0f4",
+  "turn_index": 0,
+  "parent_interaction_id": null,
+  "created_at": "2026-12-03T00:43:15.513Z",
+  "tab_origin": "lab",
+  "model": {
+    "name": "qwen:0.5b",
+    "digest": "",
+    "family": "qwen2",
+    "parameter_size": "620M",
+    "quantization": "Q4_0",
+    "ollama_version": "0.40.19",
+    "capabilities": [
+      "completion"
+    ]
+  },
+  "hardware_notes": "",
+  "request": {
+    "system_prompt": "",
+    "messages_sent": [
+      {
+        "role": "user",
+        "content": "Hola!!"
+      }
+    ],
+    "user_prompt": "Hola!!",
+    "think": null,
+    "keep_alive": "5m",
+    "options": {
+      "num_ctx": 4096,
+      "temperature": 0.8,
+      "top_p": 0.9,
+      "top_k": 40,
+      "min_p": 0,
+      "repeat_penalty": 1.1,
+      "seed": 0,
+      "num_predict": -1
+    }
+  },
+  "response": {
+    "content": "¡Hola! ¿Cómo puedo ayudarte hoy?",
+    "thinking": null,
+    "done_reason": "stop",
+    "error": null
+  },
+  "metrics": {
+    "total_duration_ms": 33902.02358,
+    "load_duration_ms": 28358.703635,
+    "prompt_eval_count": 10,
+    "prompt_eval_duration_ms": 5142.53,
+    "prompt_tokens_per_s": 1.9445681405844983,
+    "eval_count": 11,
+    "eval_duration_ms": 366.301,
+    "tokens_per_s": 30.029948048189876,
+    "ttft_ms": 33669,
+    "wall_clock_ms": 34014.90000000596,
+    "chunks": 11,
+    "prompt_chars": 6,
+    "response_chars": 32,
+    "thinking_chars": null,
+    "thinking_ms": null,
+    "thinking_tokens_estimated": null
+  },
+  "feedback": null
+}

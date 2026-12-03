@@ -17,7 +17,7 @@ export function CollapsiblePanel({ side, collapsed, onToggle, width, children }:
         onClick={onToggle}
         style={{
           width: "28px",
-          height: "100vh",
+          height: "100%",
           background: "#141414",
           borderRight: isLeft ? "1px solid #333" : "none",
           borderLeft: isLeft ? "none" : "1px solid #333",

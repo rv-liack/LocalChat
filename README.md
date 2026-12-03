@@ -50,7 +50,7 @@ Para apuntar la interfaz al colector: pestaña **Pruebas / Entrenamiento → A. 
 
 ## Uso
 
-1. **Chat**: funciona como siempre. Las conversaciones se conservan al cambiar de pestaña.
+1. **Chat**: funciona como siempre. Las conversaciones se conservan al cambiar de pestaña. La barra de pestañas queda fija arriba aunque se desplace el contenido; la pestaña activa se guarda en `localStorage` y en la URL (`#chat` / `#lab`), así que sobrevive a recargas. Atajos: **Ctrl/⌘+1** para Chat y **Ctrl/⌘+2** para Pruebas / Entrenamiento. Las flechas izquierda/derecha, Inicio y Fin navegan entre pestañas cuando una tiene el foco.
 2. **Pruebas / Entrenamiento**:
    - **A. Conexiones**: URL de Ollama, colector, token, modelo, notas de hardware e interruptor «Registrar interacciones».
    - **B. Parámetros**: `think`, `num_ctx`, `temperature`, `top_p`, `top_k`, `min_p`, `repeat_penalty`, `seed`, `num_predict`, `stop`, `keep_alive` y prompt de sistema. Botón **Restablecer**. Se aplican a las peticiones de *las dos pestañas* y se persisten en `localStorage`.

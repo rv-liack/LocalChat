@@ -3,6 +3,7 @@ import { useRef, type KeyboardEvent } from "react";
 export interface TabDefinition<T extends string> {
   id: T;
   label: string;
+  title?: string;
 }
 
 interface TabsProps<T extends string> {
@@ -41,6 +42,7 @@ export function Tabs<T extends string>({ tabs, active, onChange }: TabsProps<T>)
             id={`tab-${tab.id}`}
             role="tab"
             type="button"
+            title={tab.title}
             aria-selected={selected}
             aria-controls={`panel-${tab.id}`}
             tabIndex={selected ? 0 : -1}

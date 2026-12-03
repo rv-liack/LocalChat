@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { OllamaProvider } from "./context/OllamaContext";
 import { useOllamaContext } from "./context/useOllamaContext";
 import { AuditProvider } from "./audit/AuditContext";
@@ -12,16 +12,63 @@ import { Tabs } from "./components/Tabs";
 
 type TabId = "chat" | "lab";
 const TABS = [
-  { id: "chat", label: "Chat" },
-  { id: "lab", label: "Pruebas / Entrenamiento" },
+  { id: "chat", label: "Chat", title: "Chat (Ctrl+1)" },
+  { id: "lab", label: "Pruebas / Entrenamiento", title: "Pruebas / Entrenamiento (Ctrl+2)" },
 ] as const;
+const TAB_STORAGE_KEY = "ollamachat_active_tab";
+
+function isTabId(value: string): value is TabId {
+  return value === "chat" || value === "lab";
+}
+
+function loadActiveTab(): TabId {
+  try {
+    const fromHash = window.location.hash.replace(/^#/, "");
+    if (isTabId(fromHash)) return fromHash;
+    const stored = localStorage.getItem(TAB_STORAGE_KEY) ?? "";
+    if (isTabId(stored)) return stored;
+  } catch {
+    // Sin acceso a localStorage o a la URL: se usa la pestaña por defecto.
+  }
+  return "chat";
+}
 
 function AppContent() {
   const { connectionOk, checkConnectionStatus, refreshModels, availableModels, hostConfig } =
     useOllamaContext();
   const [leftCollapsed, setLeftCollapsed] = useState(false);
   const [rightCollapsed, setRightCollapsed] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabId>("chat");
+  const [activeTab, setActiveTabState] = useState<TabId>(loadActiveTab);
+
+  const setActiveTab = useCallback((tab: TabId) => {
+    setActiveTabState(tab);
+    try {
+      localStorage.setItem(TAB_STORAGE_KEY, tab);
+      window.history.replaceState(null, "", `#${tab}`);
+    } catch {
+      // La navegación sigue funcionando aunque no se pueda persistir.
+    }
+  }, []);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const hash = window.location.hash.replace(/^#/, "");
+      if (isTabId(hash)) setActiveTab(hash);
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, [setActiveTab]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && !event.shiftKey && (event.key === "1" || event.key === "2")) {
+        event.preventDefault();
+        setActiveTab(event.key === "1" ? "chat" : "lab");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [setActiveTab]);
 
   useEffect(() => {
     void checkConnectionStatus();
@@ -38,21 +85,26 @@ function AppContent() {
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100vh", background: "#1a1a1a", color: "#e0e0e0" }}>
+    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "#1a1a1a", color: "#e0e0e0", overflow: "hidden" }}>
       <header style={{
         display: "flex",
         alignItems: "center",
+        flexWrap: "wrap",
+        rowGap: "6px",
         gap: "24px",
         padding: "8px 14px",
         borderBottom: "1px solid #333",
         background: "#141414",
         flexShrink: 0,
+        position: "sticky",
+        top: 0,
+        zIndex: 100,
       }}>
         <strong style={{ fontSize: "15px", color: "#9fc5e8" }}>LocalChat</strong>
         <Tabs tabs={TABS} active={activeTab} onChange={setActiveTab} />
       </header>
 
-      <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
+      <div style={{ display: "flex", flex: 1, minHeight: 0, overflow: "hidden" }}>
         <CollapsiblePanel
           side="left"
           collapsed={leftCollapsed}
@@ -62,7 +114,7 @@ function AppContent() {
           <SessionList />
         </CollapsiblePanel>
 
-        <main style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0 }}>
+        <main style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0, overflow: "hidden" }}>
           <div
             role="tabpanel"
             id="panel-chat"
